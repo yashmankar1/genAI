@@ -21,8 +21,8 @@ text
 GenAI/
 │
 ├── README.md
-├── practice/
-└── projects/
+├── Backend/
+└── Frontend/
 
 🌱 Goal
 
