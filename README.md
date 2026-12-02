@@ -14,7 +14,7 @@ Exploring more GenAI concepts
 Building my first AI-powered application
 🛠️ Tech Stack
 Generative AI
-Python / JavaScript 
+Full-Stack
 AI Tools and APIs (as I learn them)
 📂 Project Structure
 text
