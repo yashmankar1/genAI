@@ -1,8 +1,5 @@
 const mongoose = require("mongoose");
 
-
-
-
 const technicalQuestionSchema = new mongoose.Schema(
   {
     question: {
@@ -90,14 +87,18 @@ const interviewReportSchema = new mongoose.Schema(
     technicalQuestions: [technicalQuestionSchema],
     behavioralQuestions: [behavioralQuestionSchema],
     preparationPlan: [preparationPlanSchema],
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "users",
+    },
   },
+
   { timestamps: true },
 );
 
-const interviewReportModel = moongoose.model(
+const interviewReportModel = mongoose.model(
   "InterviewReport",
   interviewReportSchema,
 );
 
 module.exports = interviewReportModel;
-
