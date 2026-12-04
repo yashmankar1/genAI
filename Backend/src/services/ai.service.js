@@ -1,58 +1,99 @@
 const { GoogleGenAI } = require("@google/genai");
 const { z } = require("zod");
-const { zodToJsonSchema } = require("zod-to-json-schema");
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_API_KEY,
 });
 
 const interviewReportSchema = z.object({
-  technicalQuestions: z.array(
-    z.object({
-      question: z
-        .string()
-        .describe("Technical question can be asked in the interview"),
-      intenstion: z
-        .string()
-        .describe(
-          "The intension of interviewer behind asking this question",
-        ),
-      answer: z
-        .string()
-        .describe(
-          "How to answer this question, what points to cover, what approach to take, etc.",
-        ),
-    }),
-  ),
+  matchScore: z
+    .number()
+    .describe(
+      "Sore between 0 and 1 indicating how well the candidate matches the job requirements",
+    ),
+  technicalQuestions: z
+    .array(
+      z.object({
+        question: z
+          .string()
+          .describe("Technical question can be asked in the interview"),
+        intention: z
+          .string()
+          .describe("The intension of interviewer behind asking this question"),
+        answer: z
+          .string()
+          .describe(
+            "How to answer this question, what points to cover, what approach to take, etc.",
+          ),
+      }),
+    )
+    .describe(
+      "Technical questions that can be asked in the interview along with their intention and how to answer them",
+    ),
+  behavioralQuestions: z
+    .array(
+      z.object({
+        question: z
+          .string()
+          .describe("Behavioral question that can be asked in the interview"),
+        intention: z
+          .string()
+          .describe("The intension of interviewer behind asking this question"),
+        answer: z
+          .string()
+          .describe(
+            "How to answer this question, what points to cover, what approach to take, etc.",
+          ),
+      }),
+    )
+    .describe(
+      "Behavioral questions that can be asked in the interview along with their intention and how to answer them",
+    ),
+  skillGaps: z
+    .array(
+      z.object({
+        skill: z.string().describe("Skill that the candidate is lacking"),
+        severity: z
+          .enum(["low", "medium", "high"])
+          .describe("Severity of the skill gap"),
+      }),
+    )
+    .describe("Skill gaps that the candidate has along with their severity"),
+  preparationPlan: z
+    .array(
+      z.object({
+        day: z.number().describe("Day number of the preparation plan"),
+        focus: z.string().describe("Focus area for the day"),
+        tasks: z
+          .array(z.string())
+          .describe("Tasks to be completed on that day"),
+      }),
+    )
+    .describe(
+      "A day-wise preparation plan for the candidate to follow in order to prepare for the interview",
+    ),
 });
 
-const behavioralQuestionsSchema = z.object({
-  technicalQuestions: z.array(
-    z.object({
-      question: z
-        .string()
-        .describe("Technical question can be asked in the interview"),
-      intenstion: z
-        .string()
-        .describe(
-          "The intension of interviewer behind asking this question",
-        ),
-      answer: z
-        .string()
-        .describe(
-          "How to answer this question, what points to cover, what approach to take, etc.",
-        ),
-    }),
-  ),
-});
+async function generateInterviewReport({
+  resume,
+  selfDescription,
+  jobDescription,
+}) {
+  const prompt = `Generate an interview report for a candidate based on the following information:
+Resume: ${resume}
+Self Description: ${selfDescription}
+Job Description: ${jobDescription}`;
 
-async function invokeGeminiAi() {
-  const interaction = await ai.interactions.create({
+  const response = await ai.models.generateContent({
     model: "gemini-3.5-flash-lite",
-    input:
-      "Explain what is interview preparation and how to do it effectively.",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseJsonSchema: z.toJSONSchema(interviewReportSchema),
+    },
   });
-  console.log(interaction.output_text);
+
+  return JSON.parse(response.text);
 }
 
-module.exports = invokeGeminiAi;
+module.exports = generateInterviewReport;
