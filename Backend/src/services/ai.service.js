@@ -9,7 +9,7 @@ const interviewReportSchema = z.object({
   matchScore: z
     .number()
     .describe(
-      "Sore between 0 and 1 indicating how well the candidate matches the job requirements",
+      "Sore between 0 and 100 indicating how well the candidate matches the job requirements",
     ),
   technicalQuestions: z
     .array(

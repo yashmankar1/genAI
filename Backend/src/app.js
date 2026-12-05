@@ -17,6 +17,6 @@ const authRouter = require("./routes/auth.route");
 const interviewRouter = require("./routes/interview.routes");
 
 app.use("/api/auth", authRouter);
-app.use("/api/inerview", interviewRouter);
+app.use("/api/interview", interviewRouter);
 
 module.exports = app;
