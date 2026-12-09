@@ -1,52 +1,126 @@
-import React from "react";
 import "../style/home.scss";
 
-const Home = () => {
-  return (
-    <main className="home">
+const DocumentIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z" />
+    <path d="M14 3.75v4h4M9 13h6m-6 3.5h6" />
+  </svg>
+);
+
+const ResumeIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M8 7.5h11a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19V9A1.5 1.5 0 0 1 8 7.5Z" />
+    <path d="M9.5 7.5V5.75A1.75 1.75 0 0 1 11.25 4h3.5a1.75 1.75 0 0 1 1.75 1.75V7.5m-6 5h4.5m-2.25-2.25v4.5M4 10v9" />
+  </svg>
+);
+
+const PersonIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10" cy="7" r="3" />
+    <path d="M4.5 19v-1.5A5.5 5.5 0 0 1 10 12h1m3.5-1.5 1.25 1.25L19 9m-5 7.5h5m-2.5-2.5v5" />
+  </svg>
+);
+
+const UploadIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z" />
+    <path d="M14 3.75v4h4m-6 9v-5m-2 2 2-2 2 2" />
+  </svg>
+);
+
+const Home = () => (
+  <div className="home">
+    <main className="home-content">
+      <section className="intro" aria-labelledby="page-title">
+        <h1 id="page-title">Interview Report Generator</h1>
+        <p>
+          Pair the target role with your background to generate tailored
+          interview questions, skill-gap analysis, and talking points.
+        </p>
+      </section>
+
       <div className="interview-input-group">
-        <div className="left">
-          <label htmlFor="jobDescription">Job Description</label>
+        <section className="input-card job-description-card">
+          <div className="card-heading">
+            <label className="field-title" htmlFor="jobDescription">
+              <DocumentIcon />
+              Job Description
+            </label>
+            <span className="field-badge">Required</span>
+          </div>
           <textarea
+            className="job-description-input"
             name="jobDescription"
             id="jobDescription"
             placeholder="Enter job description here..."
-          ></textarea>
-        </div>
-        <div className="right">
-          <dive className="input-group">
-            <p>
-              Resume
-              <small className="highlight">
-                (Use Resume and self-description together for best results)
-              </small>
-            </p>
-            <label className="file-label" htmlFor="resume">
-              Upload Resume
+          />
+          <div className="field-footer">
+            <span>0 words</span>
+            <button type="button" className="text-button">
+              Clear text
+            </button>
+          </div>
+        </section>
+
+        <div className="right-column">
+          <section className="input-card resume-card">
+            <div className="card-heading">
+              <h2 className="field-title">
+                <ResumeIcon />
+                Resume
+              </h2>
+              <span className="field-note">PDF, DOCX</span>
+            </div>
+            <div className="upload-hint">
+              <span className="hint-icon" aria-hidden="true">
+                ✧
+              </span>
+              <p>Use Resume and self-description together for best results.</p>
+            </div>
+            <label className="upload-box" htmlFor="resume">
+              <UploadIcon />
+              <span className="upload-title">Upload Resume</span>
+              <span className="upload-caption">
+                Click to browse or drag &amp; drop (max 10 MB)
+              </span>
+              <input
+                className="file-input"
+                type="file"
+                name="resume"
+                id="resume"
+                accept=".pdf,.docx"
+              />
             </label>
-            <input
-              hidden
-              type="file"
-              name="resume"
-              id="resume"
-              accept=".pdf"
-            ></input>
-          </dive>
-          <div className="input-group">
-            <label htmlFor="selfDescription">Self Description</label>
+          </section>
+
+          <section className="input-card self-description-card">
+            <div className="card-heading">
+              <label className="field-title" htmlFor="selfDescription">
+                <PersonIcon />
+                Self Description
+              </label>
+              <span className="field-note">Recommended</span>
+            </div>
             <textarea
+              className="self-description-input"
               name="selfDescription"
               id="selfDescription"
               placeholder="Enter your self description here..."
-            ></textarea>
-          </div>
-          <button className="button primary-button" type="submit">
+            />
+            <p className="helper-text">
+              Highlight projects, target seniority, or areas you want to focus
+              on.
+            </p>
+          </section>
+
+          <button className="generate-button" type="button">
+            <span aria-hidden="true">✣</span>
             Generate Interview Report
           </button>
         </div>
       </div>
     </main>
-  );
-};
+  </div>
+);
 
 export default Home;
