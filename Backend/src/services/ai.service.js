@@ -72,6 +72,7 @@ const interviewReportSchema = z.object({
     .describe(
       "A day-wise preparation plan for the candidate to follow in order to prepare for the interview",
     ),
+    title: z.string().describe("Title of the job for which the interview report is generated"),
 });
 
 async function generateInterviewReport({
