@@ -1,4 +1,7 @@
+import { useState, useRef } from "react";
 import "../style/home.scss";
+import { useInterview } from "../hooks/useInterview.js";
+import { useNavigate } from "react-router";
 
 const DocumentIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -28,99 +31,144 @@ const UploadIcon = () => (
   </svg>
 );
 
-const Home = () => (
-  <div className="home">
-    <main className="home-content">
-      <section className="intro" aria-labelledby="page-title">
-        <h1 id="page-title">Interview Report Generator</h1>
-        <p>
-          Pair the target role with your background to generate tailored
-          interview questions, skill-gap analysis, and talking points.
-        </p>
-      </section>
+const Home = () => {
+  const { loading, generateReport } = useInterview();
+  const [jobDescription, setJobDescription] = useState("");
+  const [selfDescription, setSelfDescription] = useState("");
+  const [generationError, setGenerationError] = useState("");
+  const resumeInputRef = useRef();
 
-      <div className="interview-input-group">
-        <section className="input-card job-description-card">
-          <div className="card-heading">
-            <label className="field-title" htmlFor="jobDescription">
-              <DocumentIcon />
-              Job Description
-            </label>
-            <span className="field-badge">Required</span>
-          </div>
-          <textarea
-            className="job-description-input"
-            name="jobDescription"
-            id="jobDescription"
-            placeholder="Enter job description here..."
-          />
-          <div className="field-footer">
-            <span>0 words</span>
-            <button type="button" className="text-button">
-              Clear text
-            </button>
-          </div>
+  const navigate = useNavigate();
+
+  const handleGenerateReport = async () => {
+    const resumeFile = resumeInputRef.current.files[0];
+    setGenerationError("");
+
+    try {
+      const data = await generateReport({
+        jobDescription,
+        selfDescription,
+        resumeFile,
+      });
+      if (data?._id) {
+        navigate(`/interview/${data._id}`);
+      }
+    } catch (error) {
+      setGenerationError(
+        error.response?.data?.message || "Unable to generate the interview report. Please try again.",
+      );
+    }
+  };
+
+  return (
+    <div className="home">
+      <main className="home-content">
+        <section className="intro" aria-labelledby="page-title">
+          <h1 id="page-title">Interview Report Generator</h1>
+          <p>
+            Pair the target role with your background to generate tailored
+            interview questions, skill-gap analysis, and talking points.
+          </p>
         </section>
 
-        <div className="right-column">
-          <section className="input-card resume-card">
+        <div className="interview-input-group">
+          <section className="input-card job-description-card">
             <div className="card-heading">
-              <h2 className="field-title">
-                <ResumeIcon />
-                Resume
-              </h2>
-              <span className="field-note">PDF, DOCX</span>
-            </div>
-            <div className="upload-hint">
-              <span className="hint-icon" aria-hidden="true">
-                ✧
-              </span>
-              <p>Use Resume and self-description together for best results.</p>
-            </div>
-            <label className="upload-box" htmlFor="resume">
-              <UploadIcon />
-              <span className="upload-title">Upload Resume</span>
-              <span className="upload-caption">
-                Click to browse or drag &amp; drop (max 10 MB)
-              </span>
-              <input
-                className="file-input"
-                type="file"
-                name="resume"
-                id="resume"
-                accept=".pdf,.docx"
-              />
-            </label>
-          </section>
-
-          <section className="input-card self-description-card">
-            <div className="card-heading">
-              <label className="field-title" htmlFor="selfDescription">
-                <PersonIcon />
-                Self Description
+              <label className="field-title" htmlFor="jobDescription">
+                <DocumentIcon />
+                Job Description
               </label>
-              <span className="field-note">Recommended</span>
+              <span className="field-badge">Required</span>
             </div>
             <textarea
-              className="self-description-input"
-              name="selfDescription"
-              id="selfDescription"
-              placeholder="Enter your self description here..."
+              onChange={(e) => setJobDescription(e.target.value)}
+              className="job-description-input"
+              name="jobDescription"
+              id="jobDescription"
+              placeholder="Enter job description here..."
             />
-            <p className="helper-text">
-              Highlight projects, target seniority, or areas you want to focus
-              on.
-            </p>
+            <div className="field-footer">
+              <span>0 words</span>
+              <button type="button" className="text-button">
+                Clear text
+              </button>
+            </div>
           </section>
 
-          <button className="generate-button" type="button">
-            <span aria-hidden="true">✣</span>
-            Generate Interview Report
-          </button>
+          <div className="right-column">
+            <section className="input-card resume-card">
+              <div className="card-heading">
+                <h2 className="field-title">
+                  <ResumeIcon />
+                  Resume
+                </h2>
+                <span className="field-note">PDF, DOCX</span>
+              </div>
+              <div className="upload-hint">
+                <span className="hint-icon" aria-hidden="true">
+                  ✧
+                </span>
+                <p>
+                  Use Resume and self-description together for best results.
+                </p>
+              </div>
+              <label className="upload-box" htmlFor="resume">
+                <UploadIcon />
+                <span className="upload-title">Upload Resume</span>
+                <span className="upload-caption">
+                  Click to browse or drag &amp; drop (max 10 MB)
+                </span>
+                <input
+                ref={resumeInputRef}
+                  className="file-input"
+                  type="file"
+                  name="resume"
+                  id="resume"
+                  accept=".pdf,.docx"
+                />
+              </label>
+            </section>
+
+            <section className="input-card self-description-card">
+              <div className="card-heading">
+                <label className="field-title" htmlFor="selfDescription">
+                  <PersonIcon />
+                  Self Description
+                </label>
+                <span className="field-note">Recommended</span>
+              </div>
+              <textarea
+              onChange={(e) => setSelfDescription(e.target.value)}
+                className="self-description-input"
+                name="selfDescription"
+                id="selfDescription"
+                placeholder="Enter your self description here..."
+              />
+              <p className="helper-text">
+                Highlight projects, target seniority, or areas you want to focus
+                on.
+              </p>
+            </section>
+
+            <button
+              onClick={handleGenerateReport}
+              className="generate-button"
+              type="button"
+              disabled={loading}
+            >
+              <span aria-hidden="true">✣</span>
+              {loading ? "Generating..." : "Generate Interview Report"}
+            </button>
+            {generationError && (
+              <p className="generation-error" role="alert">
+                {generationError}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
-    </main>
-  </div>
-);
+      </main>
+    </div>
+  );
+};
 
 export default Home;
