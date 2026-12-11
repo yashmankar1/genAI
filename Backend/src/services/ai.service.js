@@ -1,5 +1,6 @@
 const { GoogleGenAI } = require("@google/genai");
 const { z } = require("zod");
+const puppeteer = require("puppeteer");
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_API_KEY,
@@ -72,7 +73,9 @@ const interviewReportSchema = z.object({
     .describe(
       "A day-wise preparation plan for the candidate to follow in order to prepare for the interview",
     ),
-    title: z.string().describe("Title of the job for which the interview report is generated"),
+  title: z
+    .string()
+    .describe("Title of the job for which the interview report is generated"),
 });
 
 async function generateInterviewReport({
@@ -97,4 +100,50 @@ Job Description: ${jobDescription}`;
   return JSON.parse(response.text);
 }
 
-module.exports = generateInterviewReport;
+async function generatePdfFromHtml(htmlContent) {
+  const browser = await puppeteer.launch({ headless: "shell" });
+  try {
+    const page = await browser.newPage();
+    await page.setContent(htmlContent, { waitUntil: "networkidle0" });
+    return await page.pdf({ format: "A4" });
+  } finally {
+    await browser.close();
+  }
+}
+
+async function generateResumePdf({ resume, selfDescription, jobDescription }) {
+  const resumePdfSchema = z.object({
+    html: z
+      .string()
+      .describe(
+        "The HTML content of the resume which can be converted to PDF using libraries like Puppeteer or jsPDF",
+      ),
+  });
+
+  const prompt = `Generate a resume for a candidate based on the following information:
+Resume: ${resume}
+Self Description: ${selfDescription}
+Job Description: ${jobDescription}
+
+the response should be a JSON object with a single field "html" which contains the HTML content of the resume which can be converted to PDF using libraries like Puppeteer or jsPDF.`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-3.5-flash-lite",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseJsonSchema: z.toJSONSchema(resumePdfSchema),
+    },
+  });
+
+  const jsonContent = JSON.parse(response.text);
+
+  const pdfBuffer = await generatePdfFromHtml(jsonContent.html);
+
+  return pdfBuffer;
+}
+
+module.exports = {
+  generateInterviewReport,
+  generateResumePdf,
+};

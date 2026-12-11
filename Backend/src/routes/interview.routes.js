@@ -24,4 +24,10 @@ interviewRouter.get(
   interviewController.getAllInterviewReportsController,
 );
 
+interviewRouter.post(
+  "/resume/pdf/:interviewReportId",
+  authMiddleware.authUser,
+  interviewController.generateResumePdfController,
+);
+
 module.exports = interviewRouter;

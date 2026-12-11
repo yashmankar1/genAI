@@ -1,5 +1,8 @@
 const pdfParse = require("pdf-parse");
-const generateInterviewReport = require("../services/ai.service");
+const {
+  generateInterviewReport,
+  generateResumePdf,
+} = require("../services/ai.service");
 const interviewReportModel = require("../model/interviewReport.model");
 
 async function generateInterviewReportController(req, res) {
@@ -13,9 +16,13 @@ async function generateInterviewReportController(req, res) {
     return res.status(400).json({ message: "Job description is required" });
   }
 
-  const resumeContent = await new pdfParse.PDFParse(
-    Uint8Array.from(req.file.buffer),
-  ).getText();
+  const resumeParser = new pdfParse.PDFParse({ data: req.file.buffer });
+  let resumeContent;
+  try {
+    resumeContent = await resumeParser.getText();
+  } finally {
+    await resumeParser.destroy();
+  }
 
   const interviewReportByAi = await generateInterviewReport({
     resume: resumeContent.text,
@@ -58,7 +65,9 @@ async function getAllInterviewReportsController(req, res) {
       user: req.user.id,
     })
     .sort({ createdAt: -1 })
-    .select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan");
+    .select(
+      "-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan",
+    );
 
   res.status(200).json({
     message: "Interview reports fetched successfully",
@@ -66,8 +75,35 @@ async function getAllInterviewReportsController(req, res) {
   });
 }
 
+async function generateResumePdfController(req, res) {
+  const { interviewReportId } = req.params;
+
+  const interviewReport = await interviewReportModel.findOne({
+    _id: interviewReportId,
+    user: req.user.id,
+  });
+
+  if (!interviewReport) {
+    return res.status(404).json({ message: "Interview report not found" });
+  }
+
+  const { resume, selfDescription, jobDescription } = interviewReport;
+
+  const pdfBuffer = await generateResumePdf({
+    resume,
+    selfDescription,
+    jobDescription,
+  });
+
+  res.set({
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `attachment; filename="interview_report_${interviewReportId}.pdf"`,
+  });
+  res.send(pdfBuffer);
+}
 module.exports = {
   generateInterviewReportController,
   getInterviewReportByIdController,
   getAllInterviewReportsController,
+  generateResumePdfController,
 };
