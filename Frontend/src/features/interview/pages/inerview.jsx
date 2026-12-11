@@ -1,5 +1,7 @@
+import { useState, useEffect } from "react";
 import { useInterview } from "../hooks/useInterview.js";
 import "../style/interview.scss";
+import { useParams } from "react-router";
 
 const QuestionCard = ({ question, index }) => (
   <article className="question-card">
@@ -24,14 +26,47 @@ const QuestionCard = ({ question, index }) => (
 );
 
 const Interview = () => {
-  const { report, loading } = useInterview();
+  const { report, getReportById, loading } = useInterview();
+  const { interviewId } = useParams();
+  const [reportError, setReportError] = useState(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    getReportById(interviewId).catch((error) => {
+      if (isCurrent) {
+        setReportError(
+          {
+            interviewId,
+            message:
+              error.response?.data?.message ||
+              "Unable to load this interview report.",
+          },
+        );
+      }
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [interviewId, getReportById]);
 
   if (loading) {
     return <main className="interview-page">Loading interview report...</main>;
   }
 
+  if (reportError?.interviewId === interviewId) {
+    return (
+      <main className="interview-page" role="alert">
+        {reportError.message}
+      </main>
+    );
+  }
+
   if (!report) {
-    return <main className="interview-page">No interview report available.</main>;
+    return (
+      <main className="interview-page">No interview report available.</main>
+    );
   }
 
   const matchScore = Math.round(report.matchScore);

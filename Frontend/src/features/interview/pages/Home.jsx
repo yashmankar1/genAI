@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import "../style/home.scss";
 import { useInterview } from "../hooks/useInterview.js";
 import { useNavigate } from "react-router";
@@ -32,17 +32,57 @@ const UploadIcon = () => (
 );
 
 const Home = () => {
-  const { loading, generateReport } = useInterview();
+  const { loading, generateReport, getReports, reports } = useInterview();
   const [jobDescription, setJobDescription] = useState("");
   const [selfDescription, setSelfDescription] = useState("");
   const [generationError, setGenerationError] = useState("");
+  const [reportsError, setReportsError] = useState("");
   const resumeInputRef = useRef();
 
   const navigate = useNavigate();
+  const wordCount = jobDescription.trim()
+    ? jobDescription.trim().split(/\s+/).length
+    : 0;
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    getReports().catch((error) => {
+      if (isCurrent) {
+        setReportsError(
+          error.response?.data?.message || "Unable to load previous reports.",
+        );
+      }
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [getReports]);
 
   const handleGenerateReport = async () => {
-    const resumeFile = resumeInputRef.current.files[0];
+    const resumeFile = resumeInputRef.current?.files?.[0];
     setGenerationError("");
+
+    if (!jobDescription.trim()) {
+      setGenerationError("Please enter a job description.");
+      return;
+    }
+
+    if (!resumeFile) {
+      setGenerationError("Please upload a PDF resume.");
+      return;
+    }
+
+    if (!/\.pdf$/i.test(resumeFile.name)) {
+      setGenerationError("Only PDF resumes are supported.");
+      return;
+    }
+
+    if (resumeFile.size > 10 * 1024 * 1024) {
+      setGenerationError("The resume must be 10 MB or smaller.");
+      return;
+    }
 
     try {
       const data = await generateReport({
@@ -52,16 +92,31 @@ const Home = () => {
       });
       if (data?._id) {
         navigate(`/interview/${data._id}`);
+      } else {
+        setGenerationError("The report response did not include an ID.");
       }
     } catch (error) {
       setGenerationError(
-        error.response?.data?.message || "Unable to generate the interview report. Please try again.",
+        error.response?.data?.message ||
+          "Unable to generate the interview report. Please try again.",
       );
     }
   };
 
   return (
     <div className="home">
+      <header className="site-header">
+        <div className="site-header-inner">
+          <div className="site-brand">
+            <span className="site-brand-mark" aria-hidden="true">
+              ✣
+            </span>
+            <span>Interview Prep</span>
+          </div>
+          <span className="site-header-label">INTERVIEW WORKSPACE</span>
+        </div>
+      </header>
+
       <main className="home-content">
         <section className="intro" aria-labelledby="page-title">
           <h1 id="page-title">Interview Report Generator</h1>
@@ -82,14 +137,19 @@ const Home = () => {
             </div>
             <textarea
               onChange={(e) => setJobDescription(e.target.value)}
+              value={jobDescription}
               className="job-description-input"
               name="jobDescription"
               id="jobDescription"
               placeholder="Enter job description here..."
             />
             <div className="field-footer">
-              <span>0 words</span>
-              <button type="button" className="text-button">
+              <span>{wordCount} words</span>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setJobDescription("")}
+              >
                 Clear text
               </button>
             </div>
@@ -102,7 +162,7 @@ const Home = () => {
                   <ResumeIcon />
                   Resume
                 </h2>
-                <span className="field-note">PDF, DOCX</span>
+                <span className="field-note">PDF only</span>
               </div>
               <div className="upload-hint">
                 <span className="hint-icon" aria-hidden="true">
@@ -119,12 +179,12 @@ const Home = () => {
                   Click to browse or drag &amp; drop (max 10 MB)
                 </span>
                 <input
-                ref={resumeInputRef}
+                  ref={resumeInputRef}
                   className="file-input"
                   type="file"
                   name="resume"
                   id="resume"
-                  accept=".pdf,.docx"
+                  accept=".pdf,application/pdf"
                 />
               </label>
             </section>
@@ -138,7 +198,7 @@ const Home = () => {
                 <span className="field-note">Recommended</span>
               </div>
               <textarea
-              onChange={(e) => setSelfDescription(e.target.value)}
+                onChange={(e) => setSelfDescription(e.target.value)}
                 className="self-description-input"
                 name="selfDescription"
                 id="selfDescription"
@@ -167,6 +227,36 @@ const Home = () => {
           </div>
         </div>
       </main>
+      {reports.length > 0 && (
+        <section className="previous-reports">
+          <h2>Previous Reports</h2>
+          <ul>
+            {reports.map((report) => (
+              <li key={report._id}>
+                <button
+                  type="button"
+                  className="previous-report-button"
+                  onClick={() => navigate(`/interview/${report._id}`)}
+                >
+                  {report.title || "Untitled interview report"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {reportsError && (
+        <p className="reports-error" role="alert">
+          {reportsError}
+        </p>
+      )}
+
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <span>Interview Report Generator</span>
+          <span>Prepare with clarity. Interview with confidence.</span>
+        </div>
+      </footer>
     </div>
   );
 };

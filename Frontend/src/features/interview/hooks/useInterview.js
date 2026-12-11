@@ -3,7 +3,7 @@ import {
   getInterviewReportById,
   generateInterviewReport,
 } from "../services/interview.api";
-import { useContext } from "react";
+import { useCallback, useContext } from "react";
 import { InterviewContext } from "../interview.context.jsx";
 
 export const useInterview = () => {
@@ -38,33 +38,33 @@ export const useInterview = () => {
     }
   };
 
-  const getReportById = async (interviewId) => {
+  const getReportById = useCallback(async (interviewId) => {
     setLoading(true);
-    let response = null;
     try {
-      response = await getInterviewReportById(interviewId);
+      const response = await getInterviewReportById(interviewId);
       setReport(response.interviewReport);
+      return response.interviewReport;
     } catch (error) {
       console.error("Error fetching interview report by ID:", error);
+      throw error;
     } finally {
       setLoading(false);
     }
-    return response.interviewReport;
-  };
+  }, [setLoading, setReport]);
 
-  const getReports = async () => {
+  const getReports = useCallback(async () => {
     setLoading(true);
-    let response = null;
     try {
-       response = await getAllInterviewReports();
+      const response = await getAllInterviewReports();
       setReports(response.interviewReports);
+      return response.interviewReports;
     } catch (error) {
       console.error("Error fetching interview reports:", error);
+      throw error;
     } finally {
       setLoading(false);
     }
-    return response.interviewReports;
-  };
+  }, [setLoading, setReports]);
 
   return {
     loading,

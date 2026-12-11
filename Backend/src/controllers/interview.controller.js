@@ -3,10 +3,19 @@ const generateInterviewReport = require("../services/ai.service");
 const interviewReportModel = require("../model/interviewReport.model");
 
 async function generateInterviewReportController(req, res) {
+  const { selfDescription, jobDescription } = req.body;
+
+  if (!req.file || req.file.mimetype !== "application/pdf") {
+    return res.status(400).json({ message: "A PDF resume is required" });
+  }
+
+  if (!jobDescription?.trim()) {
+    return res.status(400).json({ message: "Job description is required" });
+  }
+
   const resumeContent = await new pdfParse.PDFParse(
     Uint8Array.from(req.file.buffer),
   ).getText();
-  const { selfDescription, jobDescription } = req.body;
 
   const interviewReportByAi = await generateInterviewReport({
     resume: resumeContent.text,

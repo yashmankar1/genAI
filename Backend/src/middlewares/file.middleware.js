@@ -1,9 +1,9 @@
 const multer = require("multer");
 
 const upload = multer({
-  storege: multer.memoryStorage(),
+  storage: multer.memoryStorage(),
   limits: {
-    fileSize: 3 * 1024 * 1024,
+    fileSize: 10 * 1024 * 1024,
   },
 });
 
