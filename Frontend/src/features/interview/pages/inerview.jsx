@@ -26,9 +26,11 @@ const QuestionCard = ({ question, index }) => (
 );
 
 const Interview = () => {
-  const { report, getReportById, loading } = useInterview();
+  const { report, getReportById, getResumePdf, loading } = useInterview();
   const { interviewId } = useParams();
   const [reportError, setReportError] = useState(null);
+  const [isDownloadingResume, setIsDownloadingResume] = useState(false);
+  const [downloadError, setDownloadError] = useState(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -50,6 +52,21 @@ const Interview = () => {
       isCurrent = false;
     };
   }, [interviewId, getReportById]);
+
+  const handleGenerateResume = async () => {
+    setIsDownloadingResume(true);
+    setDownloadError(null);
+
+    try {
+      await getResumePdf(interviewId);
+    } catch (error) {
+      setDownloadError(
+        error.response?.data?.message || "Unable to generate resume PDF.",
+      );
+    } finally {
+      setIsDownloadingResume(false);
+    }
+  };
 
   if (loading) {
     return <main className="interview-page">Loading interview report...</main>;
@@ -126,6 +143,25 @@ const Interview = () => {
                 {report.preparationPlan.length}
               </span>
             </label>
+            <button
+              className="resume-download-button"
+              type="button"
+              onClick={handleGenerateResume}
+              disabled={isDownloadingResume}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m3.5 18 4-11 4 11m-6.5-4h5M15 7v11" />
+                <path d="m19 3 .7 1.8 1.8.7-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7L19 3Z" />
+              </svg>
+              <span>
+                {isDownloadingResume ? "Generating PDF..." : "Generate Resume"}
+              </span>
+            </button>
+            {downloadError && (
+              <p className="resume-download-error" role="alert">
+                {downloadError}
+              </p>
+            )}
           </nav>
 
           <div className="report-content">
